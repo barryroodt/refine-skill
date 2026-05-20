@@ -1,0 +1,20 @@
+#!/usr/bin/env node
+import { spawn } from "node:child_process";
+import { runCli } from "../src/cli.js";
+
+const code = await runCli(process.argv.slice(2), {
+  env: process.env,
+  log: (l) => process.stdout.write(l + "\n"),
+  err: (l) => process.stderr.write(l + "\n"),
+  isTTY: process.stdout.isTTY,
+  spawn: (args, { env }) =>
+    new Promise((resolve) => {
+      const child = spawn("docker", args, { stdio: "inherit", env });
+      child.on("exit", (c) => resolve(c ?? 1));
+      child.on("error", (e) => {
+        process.stderr.write(`error: docker not available: ${e.message}\n`);
+        resolve(4);
+      });
+    }),
+});
+process.exit(code);
