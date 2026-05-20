@@ -1,0 +1,9 @@
+{
+  "score": 111,
+  "max": 120,
+  "grade": "A",
+  "items": [
+    { "id": 1, "title": "split", "priority": "LOW", "body": "Trade-off: would save lines but adds indirection." },
+    { "id": 2, "title": "compress", "priority": "LOW", "body": "Diminishing returns — over-engineer risk." }
+  ]
+}

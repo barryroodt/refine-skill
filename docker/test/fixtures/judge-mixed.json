@@ -1,0 +1,9 @@
+{
+  "score": 105,
+  "max": 120,
+  "grade": "B",
+  "items": [
+    { "id": 1, "title": "extract", "priority": "HIGH", "body": "Move collision table to references/." },
+    { "id": 2, "title": "low one", "priority": "LOW", "body": "Trade-off; skip." }
+  ]
+}

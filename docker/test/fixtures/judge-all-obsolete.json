@@ -1,0 +1,9 @@
+{
+  "score": 110,
+  "max": 120,
+  "grade": "A",
+  "items": [
+    { "id": 1, "title": "x", "priority": "MEDIUM", "body": "Already satisfied by Phase 2." },
+    { "id": 2, "title": "y", "priority": "LOW", "body": "This is a no-op given recent changes." }
+  ]
+}
