@@ -3,16 +3,18 @@
 #
 # Usage: refine.sh /work --iterations N --model M --image TAG [--no-log] [--pi-timeout SECS]
 #
-# Env contract:
-#   PI_BIN   path to pi (or stub) executable.        default: `pi`
+# Two pi paths (selected by env, not flags):
+#   REFINE_USE_STUB=1    → stub mode (tests). call_pi exports PI_STUB_MODE/PASS/SHADOW
+#                          and invokes $PI_BIN with no CLI args.
+#   REFINE_USE_STUB=0    → real pi: -p --mode text --skill ... --provider ... <prompt>
 #
-# Exit codes (also written to log.stop_reason where applicable):
+# Exit codes:
 #   0    converged cleanly
 #   1    max iterations reached
-#   10   pi crash
-#   11   judge output malformed
+#   2    bad args / invalid work dir
+#   10   pi crash / timeout
+#   11   judge output: no fenced ```json block, or block not valid JSON
 #   12   hitl partial apply
-#   13   disk / OOM
 #   14   lock held
 #   130  SIGINT
 #   143  SIGTERM
@@ -25,7 +27,44 @@ source "$LIB/shadow.sh"
 # shellcheck source=../lib/log-writer.sh
 source "$LIB/log-writer.sh"
 DECIDE_STOP="$LIB/decide-stop.sh"
+EXTRACT_JSON="$LIB/extract-json.sh"
+
 PI_BIN="${PI_BIN:-pi}"
+USE_STUB="${REFINE_USE_STUB:-0}"
+
+SKILLS_DIR="${REFINE_SKILLS_DIR:-/opt/refine-skill/skills}"
+JUDGE_SKILL="$SKILLS_DIR/skill-forge-judge"
+HITL_SKILL="$SKILLS_DIR/skill-forge-hitl"
+
+# call_pi <phase: judge|hitl> <out-file> <err-file> <tools> <skill-dir> <prompt>
+# Branches on USE_STUB. Stub gets env vars + no CLI args. Real pi gets full args.
+call_pi() {
+  local phase="$1" out="$2" err="$3" tools="$4" skill="$5" prompt="$6"
+  if [[ "$USE_STUB" == "1" ]]; then
+    PI_STUB_MODE="$phase" PI_STUB_PASS="$pass" PI_STUB_SHADOW="$SHADOW" \
+      PI_STUB_FIXTURES="${PI_STUB_FIXTURES:-}" \
+      "$PI_BIN" > "$out" 2> "$err"
+    return $?
+  fi
+  local args=(
+    -p
+    --mode text
+    --no-session
+    --no-extensions
+    --no-prompt-templates
+    --no-themes
+    --provider "$provider"
+    --model "$model"
+    --skill "$skill"
+    --tools "$tools"
+    "$prompt"
+  )
+  if command -v timeout >/dev/null 2>&1; then
+    timeout "$pi_timeout" "$PI_BIN" "${args[@]}" > "$out" 2> "$err"
+  else
+    "$PI_BIN" "${args[@]}" > "$out" 2> "$err"
+  fi
+}
 
 # --- arg parse ---
 work=""; iterations=3; model="claude-sonnet-4-5"; image=""; no_log=0; pi_timeout=600
@@ -44,6 +83,20 @@ done
 [[ -n "$work" && -d "$work" && -f "$work/SKILL.md" ]] || {
   echo "refine.sh: invalid work dir: $work" >&2; exit 2;
 }
+
+# --- derive provider from model (mirrors host providers.js) ---
+case "$model" in
+  claude-*)             provider="anthropic" ;;
+  gpt-*|o1*|o3*)        provider="openai" ;;
+  gemini-*)             provider="google" ;;
+  grok-*)               provider="xai" ;;
+  mistral-*)            provider="mistral" ;;
+  groq/*)               provider="groq" ;;
+  ollama/*)             provider="ollama" ;;
+  local/*)              provider="local" ;;
+  stub|stub:*)          provider="stub" ;;     # for tests
+  *)                    provider="anthropic" ;; # fallback; pi will error if mismatched
+esac
 
 # --- lock ---
 mkdir -p "$work/.refine"
@@ -73,14 +126,53 @@ fi
 finalize_and_exit() {
   local code="$1"
   local reason="$2"
-  shadow_sync_back "$SHADOW" "$work" || true
+  shadow_sync_back "$SHADOW" "$work" 2>/dev/null || true
   if [[ "$no_log" -eq 0 && -f "$LOG_PATH" ]]; then
-    log_finalize "$LOG_PATH" "$reason"
+    log_finalize "$LOG_PATH" "$reason" 2>/dev/null || true
   fi
   exit "$code"
 }
 trap 'finalize_and_exit 130 interrupted' SIGINT
 trap 'finalize_and_exit 143 interrupted' SIGTERM
+
+# --- prompts ---
+# Judge prompt: ask the skill to do its scoring AND emit a fenced JSON block.
+build_judge_prompt() {
+  cat <<EOF
+Apply the skill-forge-judge rubric to the skill at $SHADOW (SKILL.md plus any references/). Use only the read tool — do not modify files.
+
+After your normal markdown report, append a single fenced \`\`\`json code block as the LAST thing in your response. Schema:
+
+\`\`\`json
+{
+  "score": <int>,
+  "max": <int>,
+  "grade": "A|B|C|D|F",
+  "items": [
+    { "id": 1, "title": "<short>", "priority": "HIGH|MEDIUM|LOW", "body": "<one-sentence improvement>" }
+  ]
+}
+\`\`\`
+
+The JSON block is parsed by the refine harness and must be valid JSON. If you have no improvements to suggest, emit \`"items": []\`.
+EOF
+}
+
+# Hitl prompt: apply the prior judge's items to shadow. Auto-approve.
+build_hitl_prompt() {
+  local judge_md="$1"
+  cat <<EOF
+Apply the numbered improvements below to the skill at $SHADOW. Use the read, edit, write, and bash tools. Auto-approve every item (mode "(A)pprove all"). After each item, run:
+
+  git -C $SHADOW add -A
+  git -C $SHADOW -c user.email=refine@jumptag -c user.name=refine-skill commit -m "<item title>"
+
+so each applied item produces exactly one commit. Skip items you cannot apply cleanly; do not bundle.
+
+---
+$judge_md
+EOF
+}
 
 # --- pass loop ---
 prev_score=0
@@ -90,9 +182,21 @@ for ((pass=1; pass<=iterations; pass++)); do
   mkdir -p "$pass_dir"
 
   # --- judge ---
-  if ! PI_STUB_MODE=judge PI_STUB_PASS="$pass" PI_STUB_SHADOW="$SHADOW" \
-       "$PI_BIN" > "$pass_dir/judge.json" 2> "$pass_dir/judge.err"; then
+  judge_prompt=$(build_judge_prompt)
+  call_pi judge "$pass_dir/judge.out" "$pass_dir/judge.err" \
+    "read" "$JUDGE_SKILL" "$judge_prompt" || {
     finalize_and_exit 10 pi_crash
+  }
+
+  # Extract JSON block. In stub mode the stub already wrote JSON to stdout,
+  # so judge.out is already pure JSON; extract-json handles both shapes
+  # (no fenced block → treat whole stdin as JSON if valid).
+  if jq -e . "$pass_dir/judge.out" >/dev/null 2>&1; then
+    cp "$pass_dir/judge.out" "$pass_dir/judge.json"
+  else
+    bash "$EXTRACT_JSON" < "$pass_dir/judge.out" > "$pass_dir/judge.json" 2> "$pass_dir/judge.parse-err" || {
+      finalize_and_exit 11 judge_parse
+    }
   fi
 
   # --- decide stop ---
@@ -121,10 +225,11 @@ for ((pass=1; pass<=iterations; pass++)); do
 
   # --- hitl ---
   start_sha=$(cd "$SHADOW" && git rev-parse HEAD)
-  if ! PI_STUB_MODE=hitl PI_STUB_PASS="$pass" PI_STUB_SHADOW="$SHADOW" \
-       "$PI_BIN" > "$pass_dir/hitl.log" 2> "$pass_dir/hitl.err"; then
+  hitl_prompt=$(build_hitl_prompt "$(cat "$pass_dir/judge.out")")
+  call_pi hitl "$pass_dir/hitl.log" "$pass_dir/hitl.err" \
+    "read,edit,write,bash" "$HITL_SKILL" "$hitl_prompt" || {
     finalize_and_exit 12 hitl_partial
-  fi
+  }
 
   # --- per-item diffs ---
   items_json="[]"

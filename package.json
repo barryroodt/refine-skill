@@ -1,6 +1,6 @@
 {
   "name": "@jumptag/refine-skill",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Refine an Agent Skill via the skill-forge judge -> hitl loop, in a sandboxed Docker container.",
   "license": "MIT",
   "type": "module",

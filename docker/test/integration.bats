@@ -12,6 +12,7 @@ setup() {
   cp "$PI_STUB_FIXTURES/judge-pass-1.json" "$TMP/judge-pass-3.json"
   export PI_STUB_FIXTURES="$TMP"
   export REFINE_SHADOW_DIR="$TMP/shadow"
+  export REFINE_USE_STUB=1
   REFINE="$BATS_TEST_DIRNAME/../bin/refine.sh"
 }
 

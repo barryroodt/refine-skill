@@ -1,5 +1,10 @@
 node_modules/
 coverage/
 .refine/
+.refine-internal/
 *.log
 .claude/
+.envrc
+.env
+.env.*
+!.env.example

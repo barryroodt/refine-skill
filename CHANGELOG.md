@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.1.1 (2026-05-20)
+
+Real-LLM integration. The 0.1.0 stub-only tests masked a stack of bugs that
+made `refine.sh` invoke `pi` with no CLI args (which launches pi's interactive
+TUI inside the container and writes ANSI escape codes into `judge.json`).
+Caught only when a real `npx @jumptag/refine-skill` call wedged for minutes
+producing no output. Fixed:
+
+- **`refine.sh`**: invokes real pi with `-p --mode text --no-session
+  --no-extensions --no-prompt-templates --no-themes --provider <p>
+  --model <m> --skill <path> --tools <list> <prompt>`. Stub path retained
+  via `REFINE_USE_STUB=1` (tests set it; image entrypoint does not).
+- **Judge output contract**: skill-forge-judge returns markdown, not JSON.
+  Harness now asks the skill to also emit a fenced ` ```json ` block; new
+  `lib/extract-json.sh` pulls it out and validates with `jq -e`.
+- **Hitl prompt**: instructs the skill to commit one git commit per applied
+  item under the shadow worktree so per-item diffs can be captured.
+- **Provider derivation**: `refine.sh` now maps model prefix → pi `--provider`
+  value (anthropic / openai / google / xai / mistral / groq / ollama / local).
+- **`providers.js` env-var fix**: `gemini-*` now requires `GEMINI_API_KEY`
+  (pi's actual env-var name), not `GOOGLE_API_KEY`. The 0.1.0 mapping would
+  have rejected valid Gemini setups and accepted invalid ones.
+- **`validate.js`**: forwarded provider keys now include
+  `ANTHROPIC_OAUTH_TOKEN`, `ZAI_API_KEY`, `MINIMAX_API_KEY`,
+  `AI_GATEWAY_API_KEY` to match pi 0.50's full list.
+- **`shadow.sh`**: `shadow_sync_back` now excludes `.refine-internal`
+  (per-pass scratch dir) in addition to `.git` and `.refine`. Without
+  this fix the user's skill directory would be polluted with internal
+  scratch files on every run.
+- **`.gitignore`**: ignores `.envrc`, `.env*`, `.refine-internal/`.
+
+Users of 0.1.0 should treat it as broken; upgrade to 0.1.1 or later.
+
 ## 0.1.0 (2026-05-20)
 
 Initial release.

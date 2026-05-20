@@ -19,7 +19,11 @@ shadow_init() {
 shadow_sync_back() {
   local shadow="$1"
   local work="$2"
-  rsync -a --delete --exclude='.git' --exclude='.refine' "$shadow/" "$work/"
+  rsync -a --delete \
+    --exclude='.git' \
+    --exclude='.refine' \
+    --exclude='.refine-internal' \
+    "$shadow/" "$work/"
 }
 
 shadow_commit() {

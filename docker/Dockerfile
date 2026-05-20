@@ -34,7 +34,9 @@ COPY bin/refine.sh /opt/refine-skill/bin/refine.sh
 COPY lib/ /opt/refine-skill/lib/
 COPY pi-config.json /opt/refine-skill/pi-config.json
 
-RUN chmod +x /opt/refine-skill/bin/refine.sh /opt/refine-skill/lib/decide-stop.sh
+RUN chmod +x /opt/refine-skill/bin/refine.sh \
+             /opt/refine-skill/lib/decide-stop.sh \
+             /opt/refine-skill/lib/extract-json.sh
 
 ENV PI_BIN=/usr/local/bin/pi
 ENV PI_CONFIG=/opt/refine-skill/pi-config.json
