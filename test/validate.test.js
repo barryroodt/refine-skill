@@ -48,7 +48,16 @@ test("validateModelEnv fails when required key missing", () => {
   assert.equal(result.ok, false);
   assert.equal(result.code, 3);
   assert.match(result.error, /ANTHROPIC_API_KEY/);
+  assert.match(result.error, /ANTHROPIC_OAUTH_TOKEN/);
   assert.match(result.error, /claude-/);
+});
+
+test("validateModelEnv passes when ANTHROPIC_OAUTH_TOKEN present (no API key)", () => {
+  const result = validateModelEnv("claude-sonnet-4-5", {
+    ANTHROPIC_OAUTH_TOKEN: "oat-...",
+  });
+  assert.equal(result.ok, true);
+  assert.ok(result.envVarsToForward.includes("ANTHROPIC_OAUTH_TOKEN"));
 });
 
 test("validateModelEnv forwards multiple present provider keys", () => {

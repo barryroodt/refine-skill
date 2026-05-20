@@ -1,22 +1,31 @@
-// Model-prefix routing. Each entry: [regex, envVar, providerName].
-// envVar is what we forward + verify. providerName is what pi expects via --provider.
+// Model-prefix routing. Each entry: [regex, requiredEnvVars (any-of), providerName].
+// requiredEnvVars is an array — if any one is present, validation passes.
 const PREFIX_TABLE = [
-  [/^claude-/, "ANTHROPIC_API_KEY", "anthropic"],
-  [/^gpt-/, "OPENAI_API_KEY", "openai"],
-  [/^o[13](-|$)/, "OPENAI_API_KEY", "openai"],
-  [/^gemini-/, "GEMINI_API_KEY", "google"],
-  [/^grok-/, "XAI_API_KEY", "xai"],
-  [/^mistral-/, "MISTRAL_API_KEY", "mistral"],
-  [/^groq\//, "GROQ_API_KEY", "groq"],
-  [/^ollama\//, null, "ollama"],
-  [/^local\//, null, "local"],
+  [/^claude-/, ["ANTHROPIC_API_KEY", "ANTHROPIC_OAUTH_TOKEN"], "anthropic"],
+  [/^gpt-/, ["OPENAI_API_KEY"], "openai"],
+  [/^o[13](-|$)/, ["OPENAI_API_KEY"], "openai"],
+  [/^gemini-/, ["GEMINI_API_KEY"], "google"],
+  [/^grok-/, ["XAI_API_KEY"], "xai"],
+  [/^mistral-/, ["MISTRAL_API_KEY"], "mistral"],
+  [/^groq\//, ["GROQ_API_KEY"], "groq"],
+  [/^ollama\//, [], "ollama"],
+  [/^local\//, [], "local"],
 ];
 
+// Back-compat: returns the FIRST required env var, or null if none.
 export function requiredEnvVar(model) {
-  for (const [re, envVar] of PREFIX_TABLE) {
-    if (re.test(model)) return envVar;
+  for (const [re, vars] of PREFIX_TABLE) {
+    if (re.test(model)) return vars[0] ?? null;
   }
   return null;
+}
+
+// Returns full any-of list (or [] if no specific requirement).
+export function requiredEnvVars(model) {
+  for (const [re, vars] of PREFIX_TABLE) {
+    if (re.test(model)) return vars;
+  }
+  return [];
 }
 
 export function providerName(model) {

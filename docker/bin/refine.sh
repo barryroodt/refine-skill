@@ -85,15 +85,18 @@ done
 }
 
 # --- derive provider from model (mirrors host providers.js) ---
+# For groq/ollama/local, the model id includes a "<provider>/" prefix in our
+# user-facing convention. Pi expects --provider and --model separately and
+# prefixes internally, so strip the prefix when present.
 case "$model" in
   claude-*)             provider="anthropic" ;;
   gpt-*|o1*|o3*)        provider="openai" ;;
   gemini-*)             provider="google" ;;
   grok-*)               provider="xai" ;;
   mistral-*)            provider="mistral" ;;
-  groq/*)               provider="groq" ;;
-  ollama/*)             provider="ollama" ;;
-  local/*)              provider="local" ;;
+  groq/*)               provider="groq";   model="${model#groq/}" ;;
+  ollama/*)             provider="ollama"; model="${model#ollama/}" ;;
+  local/*)              provider="local";  model="${model#local/}" ;;
   stub|stub:*)          provider="stub" ;;     # for tests
   *)                    provider="anthropic" ;; # fallback; pi will error if mismatched
 esac

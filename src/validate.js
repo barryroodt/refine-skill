@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { requiredEnvVar } from "./providers.js";
+import { requiredEnvVars } from "./providers.js";
 
 export function validatePath(inputPath) {
   let absPath;
@@ -43,12 +43,13 @@ const KNOWN_PROVIDER_KEYS = [
 ];
 
 export function validateModelEnv(model, env) {
-  const required = requiredEnvVar(model);
-  if (required && !env[required]) {
+  const required = requiredEnvVars(model);
+  if (required.length > 0 && !required.some((v) => env[v])) {
+    const list = required.join(" or ");
     return {
       ok: false,
       code: 3,
-      error: `--model ${model} requires ${required} in environment`,
+      error: `--model ${model} requires ${list} in environment`,
     };
   }
   const envVarsToForward = KNOWN_PROVIDER_KEYS.filter((v) => env[v]);
