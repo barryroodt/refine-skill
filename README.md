@@ -79,3 +79,12 @@ docker run --rm -i \
 ## Spec
 
 [`specs/2026-05-20-deftly-refine-cli-design.md`](./specs/2026-05-20-deftly-refine-cli-design.md)
+
+## Credits
+
+`refine-skill` is a thin orchestration harness around two existing pieces of work:
+
+- **[Skill Forge](https://github.com/WrathZA/skillforge)** by [@WrathZA](https://github.com/WrathZA) — `skill-forge-judge` + `skill-forge-hitl` provide all the actual refinement logic (scoring rubric, per-item HITL loop). Apache 2.0; pinned tag `2026.04.30`; baked into the image at build time and copied verbatim. See [`NOTICE`](./NOTICE).
+- **[pi.dev coding agent](https://github.com/earendil-works/pi)** by [@mariozechner](https://github.com/mariozechner) — provider-agnostic LLM harness that runs the two skills inside the container.
+
+This project (`@jumptag/refine-skill`, MIT) just wires them together: Node CLI + bash outer loop + deterministic stop rules + telemetry.

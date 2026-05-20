@@ -1,0 +1,27 @@
+@jumptag/refine-skill
+Copyright 2026 Barry Roodt
+
+This project bundles, at Docker image build time, two skills from the
+upstream Skill Forge monorepo:
+
+    skill-forge-judge
+    skill-forge-hitl
+
+  Source: https://github.com/WrathZA/skillforge
+  Author: WrathZA (https://github.com/WrathZA)
+  License: Apache License 2.0
+  Pinned tag: 2026.04.30
+
+The skill files are copied verbatim into the published Docker image at
+/opt/refine-skill/skills/, alongside a copy of the upstream LICENSE at
+/opt/refine-skill/skills/SKILLFORGE-LICENSE. Neither skill is modified.
+
+This project also depends, at runtime, on the pi.dev coding agent:
+
+  Package: @mariozechner/pi-coding-agent
+  Source: https://github.com/earendil-works/pi
+  Author: Mario Zechner (@mariozechner)
+  License: see upstream
+
+Both dependencies are installed at Docker image build time; nothing is
+downloaded at user invocation.

@@ -8,3 +8,4 @@ Initial release.
 - Pi.dev harness, 15+ provider models.
 - Deterministic stop rules: `all_obsolete`, `delta_below_threshold`, `tradeoff_floor`, `max_iterations`.
 - In-place output + `.refine/log.json` telemetry (toggle with `--no-log`).
+- Bundles `skill-forge-{judge,hitl}` from [WrathZA/skillforge](https://github.com/WrathZA/skillforge) (Apache 2.0, tag `2026.04.30`). See `NOTICE`.

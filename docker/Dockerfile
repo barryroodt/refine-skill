@@ -15,22 +15,20 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 ARG PI_VERSION=0.50.0
 RUN npm install -g "@mariozechner/pi-coding-agent@${PI_VERSION}"
 
-# Skill bundles baked at image build.
-ARG SKILL_FORGE_JUDGE_URL=https://github.com/barryroodt/skill-forge-judge
-ARG SKILL_FORGE_JUDGE_REF=main
-ARG SKILL_FORGE_HITL_URL=https://github.com/barryroodt/skill-forge-hitl
-ARG SKILL_FORGE_HITL_REF=main
+# Skill bundles baked at image build from upstream skillforge monorepo
+# (Apache 2.0, https://github.com/WrathZA/skillforge). Tag pinned for
+# reproducibility; bump via --build-arg SKILLFORGE_REF=<tag>.
+ARG SKILLFORGE_URL=https://github.com/WrathZA/skillforge
+ARG SKILLFORGE_REF=2026.04.30
 
 # Image layout.
 RUN mkdir -p /opt/refine-skill/bin /opt/refine-skill/lib /opt/refine-skill/skills /var/refine
 
-RUN git clone --depth 1 --branch "$SKILL_FORGE_JUDGE_REF" "$SKILL_FORGE_JUDGE_URL" /tmp/judge \
- && cp -r /tmp/judge /opt/refine-skill/skills/skill-forge-judge \
- && rm -rf /opt/refine-skill/skills/skill-forge-judge/.git \
- && git clone --depth 1 --branch "$SKILL_FORGE_HITL_REF" "$SKILL_FORGE_HITL_URL" /tmp/hitl \
- && cp -r /tmp/hitl /opt/refine-skill/skills/skill-forge-hitl \
- && rm -rf /opt/refine-skill/skills/skill-forge-hitl/.git \
- && rm -rf /tmp/judge /tmp/hitl
+RUN git clone --depth 1 --branch "$SKILLFORGE_REF" "$SKILLFORGE_URL" /tmp/skillforge \
+ && cp -r /tmp/skillforge/skill-forge-judge /opt/refine-skill/skills/skill-forge-judge \
+ && cp -r /tmp/skillforge/skill-forge-hitl /opt/refine-skill/skills/skill-forge-hitl \
+ && cp /tmp/skillforge/LICENSE /opt/refine-skill/skills/SKILLFORGE-LICENSE \
+ && rm -rf /tmp/skillforge
 
 COPY bin/refine.sh /opt/refine-skill/bin/refine.sh
 COPY lib/ /opt/refine-skill/lib/
