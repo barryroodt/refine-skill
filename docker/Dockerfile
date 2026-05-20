@@ -15,12 +15,22 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 ARG PI_VERSION=0.50.0
 RUN npm install -g "@mariozechner/pi-coding-agent@${PI_VERSION}"
 
-# Skill bundles baked at image build (Task 14 fills these refs).
+# Skill bundles baked at image build.
+ARG SKILL_FORGE_JUDGE_URL=https://github.com/barryroodt/skill-forge-judge
 ARG SKILL_FORGE_JUDGE_REF=main
+ARG SKILL_FORGE_HITL_URL=https://github.com/barryroodt/skill-forge-hitl
 ARG SKILL_FORGE_HITL_REF=main
 
 # Image layout.
 RUN mkdir -p /opt/refine-skill/bin /opt/refine-skill/lib /opt/refine-skill/skills /var/refine
+
+RUN git clone --depth 1 --branch "$SKILL_FORGE_JUDGE_REF" "$SKILL_FORGE_JUDGE_URL" /tmp/judge \
+ && cp -r /tmp/judge /opt/refine-skill/skills/skill-forge-judge \
+ && rm -rf /opt/refine-skill/skills/skill-forge-judge/.git \
+ && git clone --depth 1 --branch "$SKILL_FORGE_HITL_REF" "$SKILL_FORGE_HITL_URL" /tmp/hitl \
+ && cp -r /tmp/hitl /opt/refine-skill/skills/skill-forge-hitl \
+ && rm -rf /opt/refine-skill/skills/skill-forge-hitl/.git \
+ && rm -rf /tmp/judge /tmp/hitl
 
 COPY bin/refine.sh /opt/refine-skill/bin/refine.sh
 COPY lib/ /opt/refine-skill/lib/
