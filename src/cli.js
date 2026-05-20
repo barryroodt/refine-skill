@@ -1,7 +1,16 @@
 import { validatePath, validateModelEnv } from "./validate.js";
 import { buildDockerArgs } from "./docker.js";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
 
-const DEFAULT_IMAGE = "ghcr.io/barryroodt/refine-skill:0.1.0";
+const __pkg = JSON.parse(
+  readFileSync(
+    path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "package.json"),
+    "utf8"
+  )
+);
+const DEFAULT_IMAGE = `ghcr.io/barryroodt/refine-skill:${__pkg.version}`;
 
 const PULL_POLICIES = ["always", "never", "missing"];
 
