@@ -19,7 +19,7 @@ Default: 3 iterations max, `claude-sonnet-4-5`, telemetry written to `<path>/.re
 
 - Node 20+ (for `npx`).
 - Docker (Engine 20.10+, daemon running).
-- An API key for one of: Anthropic, OpenAI, Google, xAI, Mistral, Groq, OpenRouter — matched to your `--model` choice.
+- An API key for one of: Anthropic, OpenAI, Google, xAI, Mistral, Groq, OpenRouter — matched to your `--model` choice. **See [MODELS.md](./MODELS.md) for the full list of supported models, env vars, and where to get keys.**
 
 ## Usage
 
