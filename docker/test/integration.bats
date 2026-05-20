@@ -34,3 +34,28 @@ teardown() {
     run bash "$REFINE" "$WORK" --iterations 3 --model stub --image stub:0 --no-log
   [ ! -e "$WORK/.refine/log.json" ]
 }
+
+@test "refine.sh exits 14 when lock already held" {
+  mkdir -p "$WORK/.refine/.lock.d"
+  PI_BIN="$BATS_TEST_DIRNAME/fixtures/pi-stub-happy.sh" \
+    run bash "$REFINE" "$WORK" --iterations 1 --model stub --image stub:0
+  [ "$status" -eq 14 ]
+}
+
+@test "refine.sh SIGTERM mid-hitl exits 143, log records interrupted" {
+  PI_BIN="$BATS_TEST_DIRNAME/fixtures/pi-stub-sigint.sh" \
+    bash "$REFINE" "$WORK" --iterations 3 --model stub --image stub:0 &
+  pid=$!
+  sleep 1
+  kill -TERM "$pid" || true
+  wait "$pid" || status=$?
+  [ "${status:-0}" -eq 143 ]
+  run jq -r '.stop_reason' "$WORK/.refine/log.json"
+  [ "$output" = "interrupted" ]
+}
+
+@test "refine.sh hitl crash exits 12" {
+  PI_BIN="$BATS_TEST_DIRNAME/fixtures/pi-stub-partial.sh" \
+    run bash "$REFINE" "$WORK" --iterations 2 --model stub --image stub:0
+  [ "$status" -eq 12 ]
+}
