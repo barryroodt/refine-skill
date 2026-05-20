@@ -1,0 +1,27 @@
+{
+  "name": "@jumptag/refine-skill",
+  "version": "0.1.0-pre.0",
+  "description": "Refine an Agent Skill via the skill-forge judge -> hitl loop, in a sandboxed Docker container.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "refine-skill": "bin/refine-skill"
+  },
+  "scripts": {
+    "test": "node --test --test-reporter=spec test/",
+    "test:watch": "node --test --watch test/",
+    "lint": "node --check bin/refine-skill src/*.js test/*.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "README.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/barryroodt/refine-skill"
+  }
+}
