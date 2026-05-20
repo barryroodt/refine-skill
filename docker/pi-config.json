@@ -1,0 +1,5 @@
+{
+  "skillsPath": "/opt/refine-skill/skills",
+  "defaultModel": "claude-sonnet-4-5",
+  "outputMode": "print"
+}
