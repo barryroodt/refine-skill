@@ -1,5 +1,9 @@
 # @jumptag/refine-skill
 
+[![npm version](https://img.shields.io/npm/v/@jumptag/refine-skill.svg)](https://www.npmjs.com/package/@jumptag/refine-skill)
+[![image](https://img.shields.io/badge/ghcr.io-barryroodt%2Frefine--skill-blue)](https://github.com/barryroodt/refine-skill/pkgs/container/refine-skill)
+[![license](https://img.shields.io/npm/l/@jumptag/refine-skill.svg)](./LICENSE)
+
 Refine an Agent Skill via the skill-forge judge → hitl loop, in a sandboxed Docker container.
 
 ## Quick start
