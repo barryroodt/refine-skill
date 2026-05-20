@@ -36,6 +36,18 @@ SKILLS_DIR="${REFINE_SKILLS_DIR:-/opt/refine-skill/skills}"
 JUDGE_SKILL="$SKILLS_DIR/skill-forge-judge"
 HITL_SKILL="$SKILLS_DIR/skill-forge-hitl"
 
+# Progress logger. One line per phase. Goes to stderr so it reaches the
+# user terminal even when stdout is piped. Format: [refine HH:MM:SS] msg
+say() {
+  if [[ "${REFINE_QUIET:-0}" != "1" ]]; then
+    printf '[refine %s] %s\n' "$(date -u +%H:%M:%S)" "$*" >&2
+  fi
+}
+
+# Wall-clock elapsed (sec) since named anchor. Stores anchors in shell vars.
+TS_START=$(date +%s)
+elapsed() { echo $(( $(date +%s) - TS_START )); }
+
 # call_pi <phase: judge|hitl> <out-file> <err-file> <tools> <skill-dir> <prompt>
 # Branches on USE_STUB. Stub gets env vars + no CLI args. Real pi gets full args.
 call_pi() {
@@ -59,15 +71,25 @@ call_pi() {
     --tools "$tools"
     "$prompt"
   )
-  if command -v timeout >/dev/null 2>&1; then
-    timeout "$pi_timeout" "$PI_BIN" "${args[@]}" > "$out" 2> "$err"
+  if [[ "$verbose" == "1" ]]; then
+    # Tee pi stderr to our stderr so user sees live tool calls / token usage.
+    if command -v timeout >/dev/null 2>&1; then
+      timeout "$pi_timeout" "$PI_BIN" "${args[@]}" > "$out" 2> >(tee "$err" >&2)
+    else
+      "$PI_BIN" "${args[@]}" > "$out" 2> >(tee "$err" >&2)
+    fi
   else
-    "$PI_BIN" "${args[@]}" > "$out" 2> "$err"
+    if command -v timeout >/dev/null 2>&1; then
+      timeout "$pi_timeout" "$PI_BIN" "${args[@]}" > "$out" 2> "$err"
+    else
+      "$PI_BIN" "${args[@]}" > "$out" 2> "$err"
+    fi
   fi
 }
 
 # --- arg parse ---
 work=""; iterations=3; model="claude-sonnet-4-5"; image=""; no_log=0; pi_timeout=600
+verbose=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --iterations) iterations="$2"; shift 2 ;;
@@ -75,6 +97,7 @@ while [[ $# -gt 0 ]]; do
     --image) image="$2"; shift 2 ;;
     --no-log) no_log=1; shift ;;
     --pi-timeout) pi_timeout="$2"; shift 2 ;;
+    --verbose) verbose=1; shift ;;
     /*) work="$1"; shift ;;
     *) echo "refine.sh: unknown arg: $1" >&2; exit 2 ;;
   esac
@@ -83,6 +106,8 @@ done
 [[ -n "$work" && -d "$work" && -f "$work/SKILL.md" ]] || {
   echo "refine.sh: invalid work dir: $work" >&2; exit 2;
 }
+
+say "starting: $work (model=$model, iterations=$iterations)"
 
 # --- derive provider from model (mirrors host providers.js) ---
 # For groq/ollama/local, the model id includes a "<provider>/" prefix in our
@@ -115,6 +140,7 @@ fi
 SHADOW="${REFINE_SHADOW_DIR:-/var/refine/shadow}"
 rm -rf "$SHADOW"
 mkdir -p "$(dirname "$SHADOW")"
+say "preparing shadow worktree"
 shadow_init "$work" "$SHADOW"
 
 # --- log setup ---
@@ -190,13 +216,17 @@ stop_reason=""
 for ((pass=1; pass<=iterations; pass++)); do
   pass_dir="$SHADOW/.refine-internal/passes/$pass"
   mkdir -p "$pass_dir"
+  say "pass $pass/$iterations: judging skill (calling pi)..."
+  ts_judge=$(date +%s)
 
   # --- judge ---
   judge_prompt=$(build_judge_prompt)
   call_pi judge "$pass_dir/judge.out" "$pass_dir/judge.err" \
     "read" "$JUDGE_SKILL" "$judge_prompt" || {
+    say "pass $pass: judge crashed after $(($(date +%s)-ts_judge))s (see /work/.refine/debug)"
     finalize_and_exit 10 pi_crash
   }
+  say "pass $pass: judge returned in $(($(date +%s)-ts_judge))s"
 
   # Extract JSON block. In stub mode the stub already wrote JSON to stdout,
   # so judge.out is already pure JSON; extract-json handles both shapes
@@ -219,9 +249,12 @@ for ((pass=1; pass<=iterations; pass++)); do
   score=$(jq -r '.score' "$pass_dir/judge.json")
   max=$(jq -r '.max' "$pass_dir/judge.json")
   grade=$(jq -r '.grade' "$pass_dir/judge.json")
+  item_count=$(jq '.items | length' "$pass_dir/judge.json")
   delta=$(( pass == 1 ? 0 : score - prev_score ))
+  say "pass $pass: score=$score/$max grade=$grade delta=$delta items=$item_count"
 
   if [[ -n "$reason" ]]; then
+    say "pass $pass: stopping ($reason)"
     if [[ "$no_log" -eq 0 ]]; then
       pass_record=$(jq -n \
         --argjson n "$pass" --argjson score "$score" --argjson max "$max" \
@@ -235,11 +268,16 @@ for ((pass=1; pass<=iterations; pass++)); do
 
   # --- hitl ---
   start_sha=$(cd "$SHADOW" && git rev-parse HEAD)
+  say "pass $pass: applying $item_count item(s) via hitl (calling pi)..."
+  ts_hitl=$(date +%s)
   hitl_prompt=$(build_hitl_prompt "$(cat "$pass_dir/judge.out")")
   call_pi hitl "$pass_dir/hitl.log" "$pass_dir/hitl.err" \
     "read,edit,write,bash" "$HITL_SKILL" "$hitl_prompt" || {
+    say "pass $pass: hitl crashed after $(($(date +%s)-ts_hitl))s (see /work/.refine/debug)"
     finalize_and_exit 12 hitl_partial
   }
+  applied=$(cd "$SHADOW" && git rev-list --count "$start_sha"..HEAD)
+  say "pass $pass: hitl returned in $(($(date +%s)-ts_hitl))s, $applied commit(s) applied"
 
   # --- per-item diffs ---
   items_json="[]"
@@ -268,4 +306,5 @@ else
   exit_code=0
 fi
 
+say "done: stop_reason=$stop_reason total_elapsed=$(elapsed)s"
 finalize_and_exit "$exit_code" "$stop_reason"

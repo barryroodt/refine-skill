@@ -124,6 +124,7 @@ export async function runCli(argv, deps) {
     model: opts.model,
     noLog: opts.noLog,
     piTimeout: opts.piTimeout,
+    verbose: opts.verbose,
     isTTY: !!deps.isTTY,
   });
 

@@ -25,6 +25,7 @@ export function buildDockerArgs(opts) {
   args.push("--pi-timeout", String(piTimeout));
 
   if (noLog) args.push("--no-log");
+  if (opts.verbose) args.push("--verbose");
 
   return args;
 }
