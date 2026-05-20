@@ -126,6 +126,13 @@ fi
 finalize_and_exit() {
   local code="$1"
   local reason="$2"
+  # On error exits, preserve pass-N scratch (judge.out/err, hitl.out/err)
+  # under /work/.refine/debug/ so the user can diagnose without entering
+  # the (now-destroyed) container.
+  if [[ "$code" -ge 10 && -d "$SHADOW/.refine-internal" ]]; then
+    mkdir -p "$work/.refine/debug"
+    cp -r "$SHADOW/.refine-internal/." "$work/.refine/debug/" 2>/dev/null || true
+  fi
   shadow_sync_back "$SHADOW" "$work" 2>/dev/null || true
   if [[ "$no_log" -eq 0 && -f "$LOG_PATH" ]]; then
     log_finalize "$LOG_PATH" "$reason" 2>/dev/null || true

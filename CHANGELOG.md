@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.1.2 (2026-05-20)
+
+First successful real-LLM run with `--model gemini-2.5-flash` exposed two
+follow-up bugs:
+
+- **Stop logic**: Pass 1 with `items=[]` (skill already scores well, no
+  improvements proposed) should stop, not run another pass. Rule 1
+  ("pass 1 never stops") now applies only when items are present; an
+  empty item list always stops with `all_obsolete` regardless of pass.
+- **Debug log preservation**: When a pi call crashes (exit ≥ 10), the
+  per-pass `judge.out` / `judge.err` / `hitl.out` / `hitl.err` lived only
+  inside the shadow worktree, which is destroyed at finalize. The user
+  saw `stop_reason: pi_crash` with nothing to diagnose. `finalize_and_exit`
+  now copies `$SHADOW/.refine-internal/` into `$work/.refine/debug/` on
+  any error exit so the user can read the original pi response.
+
 ## 0.1.1 (2026-05-20)
 
 Real-LLM integration. The 0.1.0 stub-only tests masked a stack of bugs that

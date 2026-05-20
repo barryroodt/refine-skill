@@ -32,7 +32,15 @@ score=$(jq -e '.score // empty' "$judge" 2>/dev/null) || { exit 11; }
 [[ -n "$score" ]] || exit 11
 jq -e '.items' "$judge" >/dev/null 2>&1 || exit 11
 
-# Rule 1: pass 1 never stops.
+item_count=$(jq '.items | length' "$judge")
+
+# Rule 2: empty items (fires on any pass — nothing to do means stop).
+if [[ "$item_count" -eq 0 ]]; then
+  echo "all_obsolete"
+  exit 0
+fi
+
+# Rule 1: otherwise, pass 1 never stops (always give judge -> hitl one cycle).
 if [[ "$pass" -eq 1 ]]; then
   exit 0
 fi
@@ -40,14 +48,6 @@ fi
 # Rule 6 (checked before content rules so cap dominates): pass > cap.
 if [[ "$pass" -gt "$max_iter" ]]; then
   echo "max_iterations"
-  exit 0
-fi
-
-item_count=$(jq '.items | length' "$judge")
-
-# Rule 2: empty items.
-if [[ "$item_count" -eq 0 ]]; then
-  echo "all_obsolete"
   exit 0
 fi
 

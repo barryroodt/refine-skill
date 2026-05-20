@@ -5,10 +5,16 @@ setup() {
   FIX="$BATS_TEST_DIRNAME/fixtures"
 }
 
-@test "pass 1 never stops" {
+@test "pass 1 never stops when items present" {
   run bash "$DECIDE" --pass 1 --prev-score 0 --max-iter 3 --judge "$FIX/judge-pass-1.json"
   [ "$status" -eq 0 ]
   [ "$output" = "" ]
+}
+
+@test "pass 1 stops if items=[] (skill already good)" {
+  run bash "$DECIDE" --pass 1 --prev-score 0 --max-iter 3 --judge "$FIX/judge-empty-items.json"
+  [ "$status" -eq 0 ]
+  [ "$output" = "all_obsolete" ]
 }
 
 @test "empty items -> all_obsolete" {
