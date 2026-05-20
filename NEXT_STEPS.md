@@ -1,0 +1,38 @@
+# Next Steps
+
+Tracking what's left after v0.1.2 manual release (2026-05-20).
+
+## CI / release pipeline
+
+- [ ] **Add `NPM_TOKEN` repo secret.** Generate at https://www.npmjs.com/settings/barryroodt/tokens → "Granular Access Token" → scope: publish to `@jumptag/*` → set `gh secret set NPM_TOKEN`. Required before `release.yml` can publish on tag push.
+- [ ] **Add `ANTHROPIC_API_KEY` repo secret** (or pick a cheaper provider). Required for `release.yml`'s e2e job. Use a Console API key, NOT an OAuth token (OAuth has the extra-usage gate).
+- [ ] **Test release.yml on `v0.1.3` tag**, not v0.1.2 — 0.1.2 is already published and would 403 on retry. When ready: bump to 0.1.3, `git tag v0.1.3 && git push --tags`, watch with `gh run watch`.
+- [ ] **Decide on multi-arch image strategy.** Currently `ghcr.io/barryroodt/refine-skill:0.1.2` is linux/arm64 only (manual buildx broke on cross-arch GPG). Release.yml is wired for `docker/build-push-action` multi-arch on GHA runners (amd64-native, no QEMU GPG bug) — should work once tag-triggered.
+
+## Code follow-ups (queued for v0.2.0)
+
+- [ ] **`--provider` CLI flag.** Closes the auto-routing gap for Cerebras, OpenRouter, Azure, Bedrock, AI Gateway, ZAI, MiniMax (all enumerated in MODELS.md as "not yet auto-routed").
+- [ ] **Retry-on-429.** Detect rate-limit in pi stderr, sleep `Retry-After` seconds, retry once. Currently any 429 → exit 12.
+- [ ] **Token telemetry.** `log.total_tokens` stays `{0,0}` — needs pi `--mode rpc` parsing or session-jsonl scraping.
+- [ ] **Stale-lock takeover.** `.refine/.lock.d` left behind by a crashed-without-trap parent blocks next run. Write a PID into the dir; on collision, check if PID still alive → if not, take over.
+- [ ] **`--summary` final stdout line.** One terse human-readable line at end (`[refine] converged after 3 passes: 26→90 (F→C)`). Distinct from the per-phase stderr progress.
+
+## Documentation
+
+- [ ] **GitHub release notes** for v0.1.2 — pull from `CHANGELOG.md`: `gh release create v0.1.2 --notes-file <(awk '/^## 0\\.1\\.2/,/^## 0\\.1\\.1/' CHANGELOG.md)`. Does NOT trigger release.yml when made via `gh release create` without tag push.
+- [ ] **Add a "Real-world example" section to README** — show the actual e2e/fixtures/small-skill → refined diff (F→C, +64 score, 11 commits) as a screenshot or transcript. Concrete proof beats abstract claims.
+
+## Security debt
+
+- [ ] **Rotate `ANTHROPIC_OAUTH_TOKEN`** in `~/Projects/jumptag/refine-skill/.envrc`. Exposed in conversation context 3× during 2026-05-20 session. Revoke at https://claude.ai/settings/account → API tokens, generate fresh, re-add to `.envrc` (which is now `.gitignore`d).
+
+## Already shipped (do not re-do)
+
+- v0.1.2 to npm: `@jumptag/refine-skill@0.1.2` (public, MIT)
+- v0.1.2 to GHCR: `ghcr.io/barryroodt/refine-skill:0.1.2` + `:latest` (public, arm64)
+- Repo metadata: public, 10 topics, description, homepage → npm
+- LICENSE + NOTICE files
+- README badges (npm version, ghcr, license)
+- MODELS.md
+- 40 node + 26 bash tests, all green
+- End-to-end refined run verified: F → C, +64 score, 11 commits applied
