@@ -9,6 +9,13 @@ Tracking what's left after v0.1.2 manual release (2026-05-20).
 - [ ] **Test release.yml on `v0.1.3` tag**, not v0.1.2 — 0.1.2 is already published and would 403 on retry. When ready: bump to 0.1.3, `git tag v0.1.3 && git push --tags`, watch with `gh run watch`.
 - [ ] **Decide on multi-arch image strategy.** Currently `ghcr.io/barryroodt/refine-skill:0.1.2` is linux/arm64 only (manual buildx broke on cross-arch GPG). Release.yml is wired for `docker/build-push-action` multi-arch on GHA runners (amd64-native, no QEMU GPG bug) — should work once tag-triggered.
 
+## Evals (Braintrust)
+
+- [ ] **Install + first run.** `cd evals && npm install`, then `REFINE_EVAL_DRYRUN=1 npm run eval:dryrun` to smoke-test wiring. Push to Braintrust with `BRAINTRUST_API_KEY` set.
+- [ ] **Free-model validation pass.** Run against Gemini/Groq free tier (`REFINE_EVAL_MODEL=gemini-2.5-flash` or `groq/llama-3.3-70b-versatile`) before paying for sonnet runs.
+- [ ] **Grow fixture set.** Currently 2 fixtures — add ~8 more starter skills spanning grades F→B so scorers see distribution.
+- [ ] **CI gate (later).** Wire `npm --prefix evals run eval` into `release.yml` behind a separate `EVAL=1` env, mirroring the existing `E2E_LLM=1` pattern. Don't block release on it until scorer thresholds are calibrated.
+
 ## Code follow-ups (queued for v0.2.0)
 
 - [ ] **`--provider` CLI flag.** Closes the auto-routing gap for Cerebras, OpenRouter, Azure, Bedrock, AI Gateway, ZAI, MiniMax (all enumerated in MODELS.md as "not yet auto-routed").

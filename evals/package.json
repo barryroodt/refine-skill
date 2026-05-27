@@ -1,0 +1,14 @@
+{
+  "name": "@jumptag/refine-skill-evals",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Braintrust evals for @jumptag/refine-skill",
+  "scripts": {
+    "eval": "braintrust eval run.eval.js",
+    "eval:dryrun": "REFINE_EVAL_DRYRUN=1 node run.eval.js"
+  },
+  "dependencies": {
+    "braintrust": "^0.0.190"
+  }
+}
