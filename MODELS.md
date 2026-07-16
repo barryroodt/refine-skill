@@ -10,9 +10,12 @@ Pricing changes constantly — figures are last-known order-of-magnitude only. C
 
 | Model ID | Provider | Env var | Cost / 1M in | Cost / 1M out | Notes |
 |---|---|---|---|---|---|
-| `claude-haiku-4-5` | Anthropic | `ANTHROPIC_API_KEY` or `ANTHROPIC_OAUTH_TOKEN` | $1 | $5 | **Recommended default — best price/quality for refine loop.** |
-| `claude-sonnet-4-5` | Anthropic | `ANTHROPIC_API_KEY` or `ANTHROPIC_OAUTH_TOKEN` | $3 | $15 | Higher-quality reasoning, ~3× cost. |
-| `claude-opus-4-7` | Anthropic | `ANTHROPIC_API_KEY` or `ANTHROPIC_OAUTH_TOKEN` | $15 | $75 | Strongest model; overkill for small skills. |
+| `claude-haiku-4-5` | Anthropic | `ANTHROPIC_API_KEY` or `ANTHROPIC_OAUTH_TOKEN` | $1 | $5 | 200K ctx. **Recommended default — best price/quality for the refine loop.** |
+| `claude-sonnet-4-5` | Anthropic | `ANTHROPIC_API_KEY` or `ANTHROPIC_OAUTH_TOKEN` | $3 | $15 | 1M ctx. Harness default; solid all-rounder. |
+| `claude-sonnet-4-6` | Anthropic | `ANTHROPIC_API_KEY` or `ANTHROPIC_OAUTH_TOKEN` | $3 | $15 | 1M ctx. Sonnet 4.5's point-release successor. |
+| `claude-sonnet-5` | Anthropic | `ANTHROPIC_API_KEY` or `ANTHROPIC_OAUTH_TOKEN` | $2 | $10 | 1M ctx. **Newest flagship — near-Opus quality at Sonnet cost.** Intro price $2/$10 through 2026-08-31, then $3/$15. |
+| `claude-opus-4-8` | Anthropic | `ANTHROPIC_API_KEY` or `ANTHROPIC_OAUTH_TOKEN` | $5 | $25 | 1M ctx. **Strongest — latest Opus.** Overkill for small skills. |
+| `claude-fable-5` | Anthropic | `ANTHROPIC_API_KEY` or `ANTHROPIC_OAUTH_TOKEN` | $10 | $50 | 1M ctx, 128K output. Most capable widely-released model; always-on adaptive thinking. Priciest — reserve for the hardest skills. |
 | `gpt-5` | OpenAI | `OPENAI_API_KEY` | $5 | $15 | Comparable to Sonnet. |
 | `gpt-4o-mini` | OpenAI | `OPENAI_API_KEY` | $0.15 | $0.60 | Cheap; quality lower than Haiku for prompt-eval tasks. |
 | `o3-mini` | OpenAI | `OPENAI_API_KEY` | $1.10 | $4.40 | Reasoning model; slower but stronger on rubric scoring. |
@@ -24,6 +27,8 @@ Pricing changes constantly — figures are last-known order-of-magnitude only. C
 | `groq/llama-3.1-8b-instant` | Groq | `GROQ_API_KEY` | free / $0.05 | free / $0.08 | Higher TPM headroom; quality marginal for rubric scoring. |
 | `ollama/<model>` | Ollama (local) | — | free | free | Requires the container to reach your host's ollama (network setup). |
 | `local/<model>` | local proxy | — | free | free | Same caveats as ollama. |
+
+> The Anthropic rows above are curated highlights. The bundled pi agent (0.80.8) also exposes `claude-opus-4-1`/`4-5`/`4-6`/`4-7` and date-pinned aliases (e.g. `claude-sonnet-4-5-20250929`); run `pi --list-models` inside the image or see [models.dev](https://models.dev) for the full catalog.
 
 ---
 

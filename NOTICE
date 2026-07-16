@@ -18,7 +18,7 @@ The skill files are copied verbatim into the published Docker image at
 
 This project also depends, at runtime, on the pi.dev coding agent:
 
-  Package: @mariozechner/pi-coding-agent
+  Package: @earendil-works/pi-coding-agent
   Source: https://github.com/earendil-works/pi
   Author: Mario Zechner (@mariozechner)
   License: see upstream

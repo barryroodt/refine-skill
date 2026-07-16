@@ -4,6 +4,7 @@ coverage/
 .refine-internal/
 *.log
 .claude/
+.understand-anything/
 .envrc
 .env
 .env.*
