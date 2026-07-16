@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-FROM node:20-bookworm-slim AS base
+FROM node:22-bookworm-slim AS base
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
         bash \
@@ -11,9 +11,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         util-linux \
     && rm -rf /var/lib/apt/lists/*
 
-# Pi.dev coding agent — pinned by exact version.
-ARG PI_VERSION=0.50.0
-RUN npm install -g "@mariozechner/pi-coding-agent@${PI_VERSION}"
+# Pi coding agent — pinned by exact version. The package moved from the now-deprecated
+# @mariozechner/pi-coding-agent to @earendil-works/pi-coding-agent
+# (github.com/earendil-works/pi). 0.80.x is the first line that ships the 2026
+# Anthropic models (claude-sonnet-5, claude-opus-4-8, claude-fable-5, ...) and
+# requires Node >=22.19 — hence the node:22 base above.
+ARG PI_VERSION=0.80.8
+RUN npm install -g "@earendil-works/pi-coding-agent@${PI_VERSION}"
 
 # Skill bundles baked at image build from upstream skillforge monorepo
 # (Apache 2.0, https://github.com/WrathZA/skillforge). Tag pinned for

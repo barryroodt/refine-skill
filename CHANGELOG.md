@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.1.3 (2026-07-16)
+
+Add the latest Anthropic models and upgrade the bundled pi agent so they resolve.
+
+- **Models**: `MODELS.md` now lists `claude-sonnet-5`, `claude-sonnet-4-6`,
+  `claude-opus-4-8`, and `claude-fable-5` alongside the existing
+  `claude-haiku-4-5` / `claude-sonnet-4-5`. Corrected the stale Opus pricing
+  (Opus is $5/$25, not $15/$75) and replaced the superseded `claude-opus-4-7`
+  row with `claude-opus-4-8`. `providers.js` is unchanged — `claude-*` already
+  routes to `--provider anthropic`, so every new ID works with no routing edit.
+- **Pi agent**: `docker/Dockerfile` bumps `PI_VERSION` 0.50.0 -> 0.80.8 and
+  migrates from the deprecated `@mariozechner/pi-coding-agent` to
+  `@earendil-works/pi-coding-agent` (github.com/earendil-works/pi). 0.50.0
+  predates every 2026 Anthropic model, so pi rejects the new IDs without this
+  bump. Confirmed 0.80.8's CLI still accepts every flag the harness sends
+  (`-p --mode text --no-session --no-extensions --no-prompt-templates
+  --no-themes --provider --model --skill --tools`) and still honors
+  `ANTHROPIC_API_KEY` / `ANTHROPIC_OAUTH_TOKEN`.
+- **Base image**: `node:20-bookworm-slim` -> `node:22-bookworm-slim`; pi 0.80.x
+  requires Node >=22.19. `NOTICE` updated to the new package name.
+
+The published image must be rebuilt and pushed at the `v0.1.3` tag (release.yml
+on tag push) for these changes to reach `npx` users.
+
 ## 0.1.2 (2026-05-20)
 
 First successful real-LLM run with `--model gemini-2.5-flash` exposed two
