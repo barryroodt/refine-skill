@@ -8,8 +8,8 @@
     "refine-skill": "bin/refine-skill"
   },
   "scripts": {
-    "test": "node --test --test-reporter=spec 'test/**/*.test.js'",
-    "test:watch": "node --test --watch 'test/**/*.test.js'",
+    "test": "node --test --test-reporter=spec test/*.test.js",
+    "test:watch": "node --test --watch test/*.test.js",
     "lint": "node --check bin/refine-skill src/*.js test/*.js"
   },
   "engines": {
