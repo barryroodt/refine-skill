@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.3](https://github.com/barryroodt/refine-skill/compare/v0.1.2...v0.1.3) (2026-07-17)
+
+
+### Bug Fixes
+
+* **ci:** run node --test with explicit file list for Node 20 ([#2](https://github.com/barryroodt/refine-skill/issues/2)) ([2f78f55](https://github.com/barryroodt/refine-skill/commit/2f78f55b3baf5b5ac30dcd2f97c0328561ff3eae))
+
 ## 0.1.2 (2026-05-20)
 
 First successful real-LLM run with `--model gemini-2.5-flash` exposed two
