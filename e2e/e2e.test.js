@@ -77,5 +77,11 @@ test("image: shadow/git orchestration runs end-to-end over a stubbed pi", { skip
   // the shadow-prep and finalize lines proves the git/shadow path is sound.
   assert.match(out, /preparing shadow worktree/);
   assert.match(out, /done: stop_reason=/);
-  fs.rmSync(work, { recursive: true, force: true });
+  // Best-effort: the container leaves root-owned files here that a non-root
+  // host can't unlink; the ephemeral runner reclaims the temp dir anyway.
+  try {
+    fs.rmSync(work, { recursive: true, force: true });
+  } catch {
+    /* ignore EACCES on root-owned container output */
+  }
 });
