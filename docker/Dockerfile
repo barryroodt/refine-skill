@@ -11,6 +11,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         util-linux \
     && rm -rf /var/lib/apt/lists/*
 
+# The shadow worktree (/var/refine/shadow) is rsync'd from the bind-mounted
+# /work, so its files can carry a different UID than the container user; git
+# 2.35+ then refuses with "detected dubious ownership". This image is a
+# single-purpose sandbox, so opt out of the ownership check for all repos.
+RUN git config --system --add safe.directory '*'
+
 # Pi coding agent — pinned by exact version. The package moved from the now-deprecated
 # @mariozechner/pi-coding-agent to @earendil-works/pi-coding-agent
 # (github.com/earendil-works/pi). 0.80.x is the first line that ships the 2026
