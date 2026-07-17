@@ -2,6 +2,8 @@
 
 ## [0.1.4](https://github.com/barryroodt/refine-skill/compare/v0.1.3...v0.1.4) (2026-07-17)
 
+> First **published** build since 0.1.2 — bundles everything from 0.1.3 (the latest Anthropic models + pi 0.80.8 upgrade). 0.1.3 was tagged by an earlier release run but published no artifacts; this release-pipeline fix had to land first.
+
 
 ### Bug Fixes
 
