@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.5](https://github.com/barryroodt/refine-skill/compare/v0.1.4...v0.1.5) (2026-07-17)
+
+
+### Bug Fixes
+
+* smoke test reads container output; run smoke on PRs ([#9](https://github.com/barryroodt/refine-skill/issues/9)) ([f358101](https://github.com/barryroodt/refine-skill/commit/f3581014161e67c09d2dc0d710b97e14b18847db))
+
 ## [0.1.4](https://github.com/barryroodt/refine-skill/compare/v0.1.3...v0.1.4) (2026-07-17)
 
 > First **published** build since 0.1.2 — bundles everything from 0.1.3 (the latest Anthropic models + pi 0.80.8 upgrade). 0.1.3 was tagged by an earlier release run but published no artifacts; this release-pipeline fix had to land first.
