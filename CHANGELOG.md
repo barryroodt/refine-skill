@@ -3,6 +3,13 @@
 ## [0.1.3](https://github.com/barryroodt/refine-skill/compare/v0.1.2...v0.1.3) (2026-07-17)
 
 
+### Features
+
+* **models:** add the latest Anthropic models — `claude-sonnet-5`, `claude-sonnet-4-6`, `claude-opus-4-8`, `claude-fable-5` — to the available model list, and correct Opus pricing to $5/$25 ([#3](https://github.com/barryroodt/refine-skill/issues/3))
+* **docker:** upgrade the pi coding agent 0.50.0 → 0.80.8 (migrate `@mariozechner/pi-coding-agent` → `@earendil-works/pi-coding-agent`) and bump the base image to `node:22`, so the 2026 Anthropic models resolve ([#3](https://github.com/barryroodt/refine-skill/issues/3))
+* **ci:** adopt release-please for automated tagging + releasing; publish to npm via OIDC trusted publishing ([#5](https://github.com/barryroodt/refine-skill/issues/5))
+
+
 ### Bug Fixes
 
 * **ci:** run node --test with explicit file list for Node 20 ([#2](https://github.com/barryroodt/refine-skill/issues/2)) ([2f78f55](https://github.com/barryroodt/refine-skill/commit/2f78f55b3baf5b5ac30dcd2f97c0328561ff3eae))
