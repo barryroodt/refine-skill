@@ -49,3 +49,11 @@ jobs:
       - name: Build (no push)
         working-directory: docker
         run: docker build -t refine-skill:ci .
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Image smoke tests (startup + model catalog + stubbed shadow/git)
+        env:
+          E2E_SMOKE: "1"
+          REFINE_SKILL_IMAGE: refine-skill:ci
+        run: node --test 'e2e/**/*.test.js'

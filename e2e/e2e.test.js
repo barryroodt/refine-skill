@@ -68,11 +68,14 @@ test("image: shadow/git orchestration runs end-to-end over a stubbed pi", { skip
     "--model",
     "stub",
   ]);
+  const out = (r.stdout || "") + (r.stderr || "");
   // 0 = converged, 1 = max iterations reached; both mean the loop ran cleanly.
-  // Anything else (e.g. git "dubious ownership" in the shadow worktree) fails.
-  assert.equal(r.status === 0 || r.status === 1, true, r.stdout + r.stderr);
-  const log = JSON.parse(fs.readFileSync(path.join(work, ".refine", "log.json"), "utf8"));
-  assert.equal(log.version, 1);
-  assert.ok(log.passes.length >= 1, "at least one pass recorded");
+  // A git "dubious ownership" (or any shadow failure) aborts with another code.
+  assert.equal(r.status === 0 || r.status === 1, true, out);
+  // The container writes output as root into the bind mount, which a non-root
+  // host cannot read; assert on the container's own log instead. Seeing both
+  // the shadow-prep and finalize lines proves the git/shadow path is sound.
+  assert.match(out, /preparing shadow worktree/);
+  assert.match(out, /done: stop_reason=/);
   fs.rmSync(work, { recursive: true, force: true });
 });
