@@ -67,7 +67,12 @@ jobs:
       - name: Sync package version to tag
         run: |
           v="${GITHUB_REF_NAME#v}"
-          npm version --no-git-tag-version "$v"
+          current=$(node -p "require('./package.json').version")
+          if [ "$current" = "$v" ]; then
+            echo "package.json already at $v; skipping npm version"
+          else
+            npm version --no-git-tag-version "$v"
+          fi
       - name: Publish
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
