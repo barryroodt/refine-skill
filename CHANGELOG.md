@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.4](https://github.com/barryroodt/refine-skill/compare/v0.1.3...v0.1.4) (2026-07-17)
+
+
+### Bug Fixes
+
+* shadow git dubious-ownership + deterministic release smoke test ([#7](https://github.com/barryroodt/refine-skill/issues/7)) ([dcaf2b4](https://github.com/barryroodt/refine-skill/commit/dcaf2b4e212e3b95885a94ba5706a74fa8aa8183))
+
 ## [0.1.3](https://github.com/barryroodt/refine-skill/compare/v0.1.2...v0.1.3) (2026-07-17)
 
 
