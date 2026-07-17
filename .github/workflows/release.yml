@@ -58,12 +58,17 @@ jobs:
     name: publish npm package
     needs: publish-image
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write   # OIDC trusted publishing (no NPM_TOKEN needed)
+      contents: read
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org
+      - name: Upgrade npm for OIDC trusted publishing (requires >= 11.5.1)
+        run: npm install -g npm@latest
       - name: Sync package version to tag
         run: |
           v="${GITHUB_REF_NAME#v}"
@@ -73,7 +78,5 @@ jobs:
           else
             npm version --no-git-tag-version "$v"
           fi
-      - name: Publish
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Publish (OIDC trusted publishing; provenance automatic)
         run: npm publish --access public
