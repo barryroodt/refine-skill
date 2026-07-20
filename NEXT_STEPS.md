@@ -17,6 +17,23 @@ Tracking what's left after v0.1.2 manual release (2026-05-20).
 - [ ] **Stale-lock takeover.** `.refine/.lock.d` left behind by a crashed-without-trap parent blocks next run. Write a PID into the dir; on collision, check if PID still alive → if not, take over.
 - [ ] **`--summary` final stdout line.** One terse human-readable line at end (`[refine] converged after 3 passes: 26→90 (F→C)`). Distinct from the per-phase stderr progress.
 
+## Friction follow-ups (2026-07-17 refine session)
+
+Shipped this pass:
+- Model preflight against the image's bundled pi catalog → dedicated **exit 5** with nearest-slug suggestions (was a generic exit-10 crash). `docker/bin/refine.sh`.
+- `--pi-timeout` auto-scales to 1800s for opus/fable-class models (600s otherwise), still overridable. `src/cli.js` / `src/providers.js`.
+- Stop rule 4 compares normalized `score/max` fractions, not raw points, so a risen rubric `max` can no longer hide a regression. `docker/lib/decide-stop.sh`.
+- `log.json` carries a `summary` block (`input`/`best`/`final` fractions + `regressed_below_input`) so a caller can detect converge-below-input and revert. `docker/lib/log-writer.sh`.
+- README documents the image↔catalog coupling and the `pipefail`/`PIPESTATUS` requirement when filtering streamed output.
+
+Upstream (skill-forge judge/rubric, `WrathZA/skillforge`, baked via `SKILLFORGE_REF`) — not fixable in this repo:
+- Judge scores prose, not executability: grade A/B skills shipped tool-call and `git`/`gh` semantic defects across every model. Needs a tool-signature / command-semantics oracle or a dry-run check. Mitigated here only by the skill-doc banner + Agent Rule 9.
+- Rubric re-injects literal example values over intentional `<placeholder>` tokens (model-dependent; strongest models preserve them).
+- Rubric rewards concision over completeness — collapses load-bearing checklists/enumerations.
+
+Deferred here (deliberate):
+- Auto-revert to `summary.best` on regression is intentionally NOT done. The judge is noisy/prose-only, so silently discarding a pass's real improvements is worse than surfacing `summary` and letting the caller (skill Agent Rule 9) revert deliberately.
+
 ## Documentation
 
 - [ ] **GitHub release notes** for v0.1.2 — pull from `CHANGELOG.md`: `gh release create v0.1.2 --notes-file <(awk '/^## 0\\.1\\.2/,/^## 0\\.1\\.1/' CHANGELOG.md)`. Does NOT trigger release.yml when made via `gh release create` without tag push.

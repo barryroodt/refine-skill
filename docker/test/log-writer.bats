@@ -41,3 +41,27 @@ teardown() {
   run jq -r '.finished_at' "$LOG"
   [[ "$output" =~ T ]]
 }
+
+@test "log_finalize derives best/final/input summary on the score fraction" {
+  log_init "$LOG" "s" "m" "i"
+  log_append_pass "$LOG" '{"n":1,"score":100,"max":120,"grade":"B","delta":0,"items":[]}'
+  log_append_pass "$LOG" '{"n":2,"score":110,"max":120,"grade":"A","delta":10,"items":[]}'
+  log_append_pass "$LOG" '{"n":3,"score":110,"max":150,"grade":"B","delta":0,"items":[],"stopped_before_hitl":true}'
+  log_finalize "$LOG" "delta_below_threshold"
+  run jq -r '.summary.input.pass' "$LOG"
+  [ "$output" = "1" ]
+  run jq -r '.summary.best.pass' "$LOG"
+  [ "$output" = "2" ]
+  run jq -r '.summary.final.pass' "$LOG"
+  [ "$output" = "3" ]
+  # input 100/120=0.833, final 110/150=0.733 -> regressed.
+  run jq -r '.summary.regressed_below_input' "$LOG"
+  [ "$output" = "true" ]
+}
+
+@test "log_finalize summary is null when no passes recorded" {
+  log_init "$LOG" "s" "m" "i"
+  log_finalize "$LOG" "pi_crash"
+  run jq -r '.summary' "$LOG"
+  [ "$output" = "null" ]
+}

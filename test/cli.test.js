@@ -18,7 +18,7 @@ test("parseArgs parses path with defaults", () => {
   assert.equal(r.opts.noLog, false);
   assert.equal(r.opts.dryRun, false);
   assert.equal(r.opts.verbose, false);
-  assert.equal(r.opts.piTimeout, 600);
+  assert.equal(r.opts.piTimeout, null);
 });
 
 test("parseArgs accepts --iterations N", () => {
@@ -92,6 +92,42 @@ test("runCli dry-run prints docker invocation, exits 0", async () => {
   assert.match(joined, /-v .*valid-skill:\/work/);
   assert.match(joined, /-e ANTHROPIC_API_KEY/);
   assert.match(joined, /ghcr\.io.*refine-skill/);
+});
+
+test("runCli resolves default --pi-timeout 600 for non-large models", async () => {
+  const lines = [];
+  const code = await runCli([VALID, "--model", "claude-sonnet-4-5", "--dry-run"], {
+    env: { ANTHROPIC_API_KEY: "sk-test" },
+    log: (l) => lines.push(l),
+    err: () => {},
+    spawn: () => assert.fail("spawn should not be called in dry-run"),
+  });
+  assert.equal(code, 0);
+  assert.match(lines.join("\n"), /--pi-timeout 600\b/);
+});
+
+test("runCli auto-scales --pi-timeout to 1800 for opus-class models", async () => {
+  const lines = [];
+  const code = await runCli([VALID, "--model", "claude-opus-4-8", "--dry-run"], {
+    env: { ANTHROPIC_API_KEY: "sk-test" },
+    log: (l) => lines.push(l),
+    err: () => {},
+    spawn: () => assert.fail("spawn should not be called in dry-run"),
+  });
+  assert.equal(code, 0);
+  assert.match(lines.join("\n"), /--pi-timeout 1800\b/);
+});
+
+test("runCli honours an explicit --pi-timeout over the tier default", async () => {
+  const lines = [];
+  const code = await runCli([VALID, "--model", "claude-opus-4-8", "--pi-timeout", "900", "--dry-run"], {
+    env: { ANTHROPIC_API_KEY: "sk-test" },
+    log: (l) => lines.push(l),
+    err: () => {},
+    spawn: () => assert.fail("spawn should not be called in dry-run"),
+  });
+  assert.equal(code, 0);
+  assert.match(lines.join("\n"), /--pi-timeout 900\b/);
 });
 
 test("runCli exits 2 when path missing", async () => {

@@ -34,3 +34,12 @@ export function providerName(model) {
   }
   return null;
 }
+
+// Default per-pi-call timeout (seconds) by model tier. Opus/fable-class models
+// routinely exceed the 600s baseline on a single judge or hitl call (a judge
+// pass alone was observed at ~450s, and mid-apply overruns surface as exit 12),
+// so give them headroom. Everything else keeps the fast default so a genuine
+// hang is still caught quickly. Override explicitly with --pi-timeout.
+export function defaultPiTimeout(model) {
+  return /opus|fable/i.test(model) ? 1800 : 600;
+}

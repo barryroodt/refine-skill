@@ -1,4 +1,5 @@
 import { validatePath, validateModelEnv } from "./validate.js";
+import { defaultPiTimeout } from "./providers.js";
 import { buildDockerArgs } from "./docker.js";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -24,7 +25,7 @@ options:
   --no-log            skip writing .refine/log.json
   --dry-run           print docker invocation, don't run
   --verbose           stream pi output uncut
-  --pi-timeout SECS   per-pi-call timeout (default 600)`;
+  --pi-timeout SECS   per-pi-call timeout (default 600; auto 1800 for opus/fable-class)`;
 
 export { USAGE };
 
@@ -42,7 +43,7 @@ export function parseArgs(argv) {
     noLog: false,
     dryRun: false,
     verbose: false,
-    piTimeout: 600,
+    piTimeout: null,
   };
   for (let i = 1; i < rest.length; i++) {
     const arg = rest[i];
@@ -132,7 +133,7 @@ export async function runCli(argv, deps) {
     iterations: opts.iterations,
     model: opts.model,
     noLog: opts.noLog,
-    piTimeout: opts.piTimeout,
+    piTimeout: opts.piTimeout ?? defaultPiTimeout(opts.model),
     verbose: opts.verbose,
     isTTY: !!deps.isTTY,
   });

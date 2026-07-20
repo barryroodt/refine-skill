@@ -53,6 +53,20 @@ setup() {
   [ "$output" = "" ]
 }
 
+@test "normalized: raw gain but risen max -> delta_below_threshold" {
+  # 100/120 = 0.833 -> 110/150 = 0.733 is a regression despite raw +10.
+  run bash "$DECIDE" --pass 2 --prev-score 100 --prev-max 120 --max-iter 3 --judge "$FIX/judge-max-rose.json"
+  [ "$status" -eq 0 ]
+  [ "$output" = "delta_below_threshold" ]
+}
+
+@test "normalized: real fractional gain -> continue" {
+  # 90/120 = 0.750 -> 105/120 = 0.875 clears the 0.02 threshold, so continue.
+  run bash "$DECIDE" --pass 2 --prev-score 90 --prev-max 120 --max-iter 3 --judge "$FIX/judge-mixed.json"
+  [ "$status" -eq 0 ]
+  [ "$output" = "" ]
+}
+
 @test "pass > max-iter -> max_iterations" {
   run bash "$DECIDE" --pass 4 --prev-score 100 --max-iter 3 --judge "$FIX/judge-mixed.json"
   [ "$status" -eq 0 ]

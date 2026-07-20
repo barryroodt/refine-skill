@@ -12,6 +12,7 @@
 #   0    converged cleanly
 #   1    max iterations reached
 #   2    bad args / invalid work dir
+#   5    model not found in image catalog
 #   10   pi crash / timeout
 #   11   judge output: no fenced ```json block, or block not valid JSON
 #   12   hitl partial apply
@@ -126,6 +127,29 @@ case "$model" in
   *)                    provider="anthropic" ;; # fallback; pi will error if mismatched
 esac
 
+# --- preflight: model resolves in the bundled pi catalog ---
+# The pi model catalog lives in the Docker *image*, not the npm CLI, so a valid
+# provider slug the image predates otherwise fails deep in the first judge call
+# as a generic crash (exit 10) with a useless "verbose-retry" hint. Catch it
+# here with an actionable signal instead. `pi --list-models` lists only a
+# provider whose credential env var is present; we forward it, so the list is
+# authoritative. Skip under stub mode and when the catalog can't be read (never
+# false-fail on an unreadable catalog).
+if [[ "$USE_STUB" != "1" ]]; then
+  if catalog=$("$PI_BIN" --list-models 2>/dev/null) && [[ -n "$catalog" ]]; then
+    if ! grep -qiF -- "$model" <<<"$catalog"; then
+      stem="${model%%-[0-9]*}"
+      {
+        echo "refine.sh: model '$model' not found in the image's pi catalog."
+        echo "The catalog is baked into image '$image', not the npm CLI; a newer"
+        echo "model may require a newer image tag. Closest supported slugs:"
+        grep -ioE "${stem}[a-zA-Z0-9._-]*" <<<"$catalog" | sort -u | sed 's/^/    /' || true
+      } >&2
+      exit 5
+    fi
+  fi
+fi
+
 # --- lock ---
 mkdir -p "$work/.refine"
 LOCK_DIR="$work/.refine/.lock.d"
@@ -212,6 +236,7 @@ EOF
 
 # --- pass loop ---
 prev_score=0
+prev_max=0
 stop_reason=""
 for ((pass=1; pass<=iterations; pass++)); do
   pass_dir="$SHADOW/.refine-internal/passes/$pass"
@@ -223,6 +248,13 @@ for ((pass=1; pass<=iterations; pass++)); do
   judge_prompt=$(build_judge_prompt)
   call_pi judge "$pass_dir/judge.out" "$pass_dir/judge.err" \
     "read" "$JUDGE_SKILL" "$judge_prompt" || {
+    # A model the image doesn't know can slip past preflight (unreadable
+    # catalog) and surface here; classify it as exit 5, not a generic crash.
+    if [[ "$pass" -eq 1 ]] && grep -qiE 'model .*not found|unknown model|no such model' \
+        "$pass_dir/judge.err" 2>/dev/null; then
+      say "pass $pass: model '$model' not resolvable in image catalog"
+      finalize_and_exit 5 model_not_found
+    fi
     say "pass $pass: judge crashed after $(($(date +%s)-ts_judge))s (see /work/.refine/debug)"
     finalize_and_exit 10 pi_crash
   }
@@ -241,7 +273,8 @@ for ((pass=1; pass<=iterations; pass++)); do
 
   # --- decide stop ---
   reason=$(bash "$DECIDE_STOP" \
-    --pass "$pass" --prev-score "$prev_score" --max-iter "$iterations" \
+    --pass "$pass" --prev-score "$prev_score" --prev-max "$prev_max" \
+    --max-iter "$iterations" \
     --judge "$pass_dir/judge.json") || {
     finalize_and_exit 11 judge_parse
   }
@@ -297,6 +330,7 @@ for ((pass=1; pass<=iterations; pass++)); do
   fi
 
   prev_score="$score"
+  prev_max="$max"
 done
 
 if [[ -z "$stop_reason" ]]; then

@@ -10,6 +10,7 @@ TRADEOFF_RE='trade-?off|diminishing|over-?engineer|LOW priority'
 
 pass=""
 prev_score=""
+prev_max=""
 max_iter=""
 judge=""
 
@@ -17,6 +18,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --pass) pass="$2"; shift 2 ;;
     --prev-score) prev_score="$2"; shift 2 ;;
+    --prev-max) prev_max="$2"; shift 2 ;;
     --max-iter) max_iter="$2"; shift 2 ;;
     --judge) judge="$2"; shift 2 ;;
     *) echo "decide-stop: unknown arg: $1" >&2; exit 2 ;;
@@ -30,6 +32,7 @@ done
 
 score=$(jq -e '.score // empty' "$judge" 2>/dev/null) || { exit 11; }
 [[ -n "$score" ]] || exit 11
+max=$(jq -r '.max // empty' "$judge")
 jq -e '.items' "$judge" >/dev/null 2>&1 || exit 11
 
 item_count=$(jq '.items | length' "$judge")
@@ -59,9 +62,18 @@ if [[ "$obsolete_count" -eq "$item_count" ]]; then
   exit 0
 fi
 
-# Rule 4: delta below threshold.
-delta=$(( score - prev_score ))
-if [[ "$delta" -lt 2 ]]; then
+# Rule 4: normalized score gain below threshold. The rubric `max` can move
+# between passes (e.g. 120 -> 150), so a positive raw point delta can hide a
+# normalized regression; compare fractions, not raw points. Threshold = 0.02
+# (2 percentage points), matching the old ~2/120 absolute gate. prev_max
+# defaults to the current max when the caller omits it (raw-delta back-compat).
+: "${prev_max:=$max}"
+below=$(awk -v s="$score" -v m="$max" -v ps="$prev_score" -v pm="$prev_max" \
+  'BEGIN { if (m <= 0 || pm <= 0) { print "err"; exit } d = (s / m) - (ps / pm); print (d < 0.02) ? 1 : 0 }')
+if [[ "$below" == "err" ]]; then
+  exit 11
+fi
+if [[ "$below" -eq 1 ]]; then
   echo "delta_below_threshold"
   exit 0
 fi
