@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { requiredEnvVar, providerName } from "../src/providers.js";
+import { requiredEnvVar, providerName, defaultPiTimeout } from "../src/providers.js";
 
 test("claude-* models require ANTHROPIC_API_KEY", () => {
   assert.equal(requiredEnvVar("claude-sonnet-4-5"), "ANTHROPIC_API_KEY");
@@ -49,4 +49,12 @@ test("ollama/* and local/* return null (pi handles local)", () => {
 
 test("unrecognized prefix returns null (pass-through)", () => {
   assert.equal(requiredEnvVar("madeup-model-xyz"), null);
+});
+
+test("defaultPiTimeout gives opus/fable-class models 1800s, others 600s", () => {
+  assert.equal(defaultPiTimeout("claude-opus-4-8"), 1800);
+  assert.equal(defaultPiTimeout("claude-fable-5"), 1800);
+  assert.equal(defaultPiTimeout("claude-sonnet-4-5"), 600);
+  assert.equal(defaultPiTimeout("claude-haiku-4-5"), 600);
+  assert.equal(defaultPiTimeout("gpt-5"), 600);
 });

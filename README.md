@@ -36,7 +36,19 @@ npx @jumptag/refine-skill <path> [options]
 | `--no-log` | off | Skip writing `.refine/log.json` |
 | `--dry-run` | off | Print the docker invocation and exit |
 | `--verbose` | off | Stream pi output uncut |
-| `--pi-timeout SECS` | 600 | Per-pi-call timeout |
+| `--pi-timeout SECS` | 600 | Per-pi-call timeout; auto-scales to 1800 for opus/fable-class models |
+
+**The model catalog lives in the image, not the CLI.** The pi model catalog is baked into the Docker image (tagged to the package version), so `@latest` on the npm CLI does not guarantee the newest models. A slug the image predates fails fast with **exit 5** and a list of the closest supported slugs. If a specific new model matters, pass a matching/newer `--image` tag (or `--pull always`), or run `--dry-run` first to see the resolved image tag.
+
+**Filtering streamed output.** Piping the CLI through a redactor or logger makes the shell report the *last* command's status, masking the CLI's real exit code and defeating the exit-code contract below. Preserve it with `pipefail` + `PIPESTATUS`:
+
+```bash
+set -o pipefail
+npx @jumptag/refine-skill@latest ./skill --model claude-opus-4-8 2>&1 \
+  | sed -E 's/sk-ant-[A-Za-z0-9_-]+/sk-ant-***REDACTED***/g'
+status=${PIPESTATUS[0]}   # capture immediately, before any other command resets $?
+exit "$status"
+```
 
 ## How stopping works
 
@@ -45,13 +57,15 @@ The loop exits at the **first** matching rule:
 1. Pass 1 → never stops.
 2. Judge produces zero items → `all_obsolete`.
 3. All items match "already satisfied / no-op / superseded" → `all_obsolete`.
-4. Score change from previous pass < 2 → `delta_below_threshold`.
+4. Score fraction (`score / max`) gains < 0.02 vs. the previous pass → `delta_below_threshold`. The rubric `max` can move between passes, so this compares normalized fractions, not raw points — a positive raw delta can still be a normalized regression.
 5. All items match trade-off / diminishing / LOW priority → `tradeoff_floor`.
 6. Pass > `--iterations` → `max_iterations` (exit 1, still successful).
 
 ## Telemetry
 
 `.refine/log.json` contains per-pass score/grade/delta, per-item commit messages + diffs, stop reason, model, image tag, timestamps. Disable with `--no-log`.
+
+`.refine/log.json` also carries a `summary` block — `input` (pass 1, the original skill), `best`, and `final` scores as normalized fractions, plus `regressed_below_input`. Because the loop can converge on a state scoring *below* the input, check `summary.regressed_below_input` before adopting the result, and revert to `summary.best` (via that pass's per-item commits) if it is `true`.
 
 ## Running without `npx`
 
@@ -72,6 +86,7 @@ docker run --rm -i \
 | 2 | Bad path / missing SKILL.md |
 | 3 | Missing / mismatched API key |
 | 4 | Docker not available |
+| 5 | Model not found in image catalog |
 | 10 | Pi crash |
 | 11 | Judge output malformed |
 | 12 | Hitl partial apply |

@@ -38,8 +38,28 @@ log_finalize() {
   local stop_reason="$2"
   local tmp
   tmp=$(mktemp)
+  # Also derive a normalized best/final/input summary so the caller can tell
+  # whether the "converged" state actually beat the input. The rubric `max`
+  # can move between passes, so every comparison is on the score fraction, not
+  # raw points. `input` = pass 1 (judged the original skill), `final` = last
+  # judged pass (the committed state), `best` = highest-scoring pass.
   jq --arg sr "$stop_reason" \
      --arg finished "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-     '.stop_reason = $sr | .finished_at = $finished' \
+     '.stop_reason = $sr
+      | .finished_at = $finished
+      | ( .passes | map(. + { pct: (if (.max // 0) > 0 then (.score / .max) else 0 end) }) ) as $p
+      | .summary = (
+          if ($p | length) == 0 then null
+          else
+            ($p[0]) as $input
+            | ($p | max_by(.pct)) as $best
+            | ($p[-1]) as $final
+            | {
+                input: { pass: $input.n, score: $input.score, max: $input.max, pct: $input.pct },
+                best:  { pass: $best.n,  score: $best.score,  max: $best.max,  pct: $best.pct },
+                final: { pass: $final.n, score: $final.score, max: $final.max, pct: $final.pct },
+                regressed_below_input: ($final.pct < $input.pct)
+              }
+          end )' \
      "$path" > "$tmp" && mv "$tmp" "$path"
 }
