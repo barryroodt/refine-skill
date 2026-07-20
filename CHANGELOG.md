@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.6](https://github.com/barryroodt/refine-skill/compare/v0.1.5...v0.1.6) (2026-07-20)
+
+
+### Features
+
+* model preflight, tier-scaled pi-timeout, normalized stop + regression summary ([#11](https://github.com/barryroodt/refine-skill/issues/11)) ([43d17b0](https://github.com/barryroodt/refine-skill/commit/43d17b0586a02ed386c06d2239bacee5b2828444))
+
 ## [0.1.5](https://github.com/barryroodt/refine-skill/compare/v0.1.4...v0.1.5) (2026-07-17)
 
 > First **published** build since 0.1.2 — bundles the latest Anthropic models + the pi 0.80.8 upgrade (0.1.3) and the git shadow-ownership fix (0.1.4). Those versions were tagged by earlier release runs but published no artifacts; the release pipeline needed these fixes first.
